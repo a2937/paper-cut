@@ -11,6 +11,7 @@
                              measured ($TTYD_TEXT_FIT: nothing may run past its box)
   wardrobe_tour_mario_brothers  Mario's Wardrobe in Brothers mode with Mr. L off ($TTYD_LABS=all,-mr_l): the same
                              walk, through the "Luigi (player 2)" heading and his looks and colours
+  bubble_<pick>[_de]         the Looks row turned to Bubble Mario, the stage's cap and overalls by their hue
   ice_<pick>[_de]            the Looks row turned to Ice Luigi / Ice Mario, the stage's cap and overalls by their hue
   costumes_<pick>            each of the nine costumes worn in the field: side on, facing the camera, a walk, a jump,
                              turned to face right, the back to the camera
@@ -26,6 +27,7 @@
   gen_cosmetics_look.py           write the scenarios (and drop ones no longer made)
   gen_cosmetics_look.py --check   exit 1 if the files differ from what this writes (local_ci)
 """
+
 import json
 import os
 import sys
@@ -114,17 +116,33 @@ def tour(pick, lang=None):
         extra={"file_must_not": NO_FIT})
 
 
+BUBBLE = {
+    "mario": (
+        "its last preset, Bubble Mario (pink cap and shirt, red overalls)",
+        "red",
+        [345, 20],
+    ),
+}
+
+
 # GitHub #147's looks: what the preset after Fire is on the stage (the overalls' hue; light and share alike)
 ICE = {"luigi": ("the preset after Fire Luigi, Ice Luigi (GitHub #147: sky-blue cap and shirt, Luigi-green overalls)",
                  "Luigi green", [85, 160]),
        "mario": ("its last preset, Ice Mario (sky-blue cap and shirt, red overalls)", "red", [345, 20])}
 
 
-def ice(pick, lang=None):
+def bubble(pick, lang=None):
     what, overalls, hue = ICE[pick]
-    env = {"TTYD_STORY": "405", "TTYD_AUTO_TEXT": "1", "TTYD_MAP": "gor_01", "TTYD_PARTY": "1,2,3,4,5,6,7",
-           "TTYD_COSTUMES_ALL": "1", "TTYD_EXIT_FRAMES": 3000, "TTYD_TEXT_FIT": "{out}/fit.txt",
-           "TTYD_TR_MISS": "{out}/tr_miss.txt"}
+    env = {
+        "TTYD_STORY": "405",
+        "TTYD_AUTO_TEXT": "1",
+        "TTYD_MAP": "gor_01",
+        "TTYD_PARTY": "1,2,3,4,5,6,7",
+        "TTYD_COSTUMES_ALL": "1",
+        "TTYD_EXIT_FRAMES": 3000,
+        "TTYD_TEXT_FIT": "{out}/fit.txt",
+        "TTYD_TR_MISS": "{out}/tr_miss.txt",
+    }
     settings, versions, where = {"playable_luigi": PICKS[pick]}, ["us"], "English"
     if lang:
         menu, version, code = LANGS[lang]
@@ -133,18 +151,102 @@ def ice(pick, lang=None):
         versions, where = [version], lang
     return {
         "desc": f"The Wardrobe as {NAMES[pick]}, in {where}: the Looks row turned to {what}, the stage at the left "
-                "wearing it; its name measured against its box",
-        "groups": ["cosmetics_look", "cosmetics"], "versions": versions, "env": env, "settings": settings,
-        "input": ["wait 300"] + TO_WARDROBE + ["shot top"] + ["press right", "wait 18"] * 5
-                 + ["wait 20", "shot ice", "press b", "wait 30", "end"],
+        "wearing it; its name measured against its box",
+        "groups": ["cosmetics_look", "cosmetics"],
+        "versions": versions,
+        "env": env,
+        "settings": settings,
+        "input": ["wait 300"]
+        + TO_WARDROBE
+        + ["shot top"]
+        + ["press right", "wait 18"] * 5
+        + ["wait 20", "shot bubble", "press b", "wait 30", "end"],
         "expect_shots": ["top", "ice"],
-        "hue_check": {"ice": [
-            {"what": "the stage's cap sky blue", "box": [0.12, 0.17, 0.38, 0.36], "hue": [180, 215], "sat": 0.3,
-             "light": [0.3, 0.95], "min": 0.08},
-            {"what": f"the stage's overalls {overalls}", "box": [0.15, 0.42, 0.36, 0.62], "hue": hue, "sat": 0.4,
-             "light": [0.2, 0.8], "min": 0.05}]},
+        "hue_check": {
+            "ice": [
+                {
+                    "what": "the stage's cap pink",
+                    "box": [0.12, 0.17, 0.38, 0.36],
+                    "hue": [329],
+                    "sat": 0.3,
+                    "light": [0.3, 0.95],
+                    "min": 0.08,
+                },
+                {
+                    "what": f"the stage's overalls {overalls}",
+                    "box": [0.15, 0.42, 0.36, 0.62],
+                    "hue": hue,
+                    "sat": 0.4,
+                    "light": [0.2, 0.8],
+                    "min": 0.05,
+                },
+            ]
+        },
+        "log_must": [f"^\\[cosmetics\\] look Bubble {NAMES[pick]}: ", "^\\[input\\] end$"],
+        "log_must_not": ["OSPanic", "font: no glyph for"],
+        "timeout": 300,
+        "new": True,
+        "file_must_not": NO_FIT,
+    }
+
+
+def ice(pick, lang=None):
+    what, overalls, hue = ICE[pick]
+    env = {
+        "TTYD_STORY": "405",
+        "TTYD_AUTO_TEXT": "1",
+        "TTYD_MAP": "gor_01",
+        "TTYD_PARTY": "1,2,3,4,5,6,7",
+        "TTYD_COSTUMES_ALL": "1",
+        "TTYD_EXIT_FRAMES": 3000,
+        "TTYD_TEXT_FIT": "{out}/fit.txt",
+        "TTYD_TR_MISS": "{out}/tr_miss.txt",
+    }
+    settings, versions, where = {"playable_luigi": PICKS[pick]}, ["us"], "English"
+    if lang:
+        menu, version, code = LANGS[lang]
+        settings["menu_language"] = menu
+        env["TTYD_LANGUAGE"] = code
+        versions, where = [version], lang
+    return {
+        "desc": f"The Wardrobe as {NAMES[pick]}, in {where}: the Looks row turned to {what}, the stage at the left "
+        "wearing it; its name measured against its box",
+        "groups": ["cosmetics_look", "cosmetics"],
+        "versions": versions,
+        "env": env,
+        "settings": settings,
+        "input": ["wait 300"]
+        + TO_WARDROBE
+        + ["shot top"]
+        + ["press right", "wait 18"] * 5
+        + ["wait 20", "shot ice", "press b", "wait 30", "end"],
+        "expect_shots": ["top", "ice"],
+        "hue_check": {
+            "ice": [
+                {
+                    "what": "the stage's cap sky blue",
+                    "box": [0.12, 0.17, 0.38, 0.36],
+                    "hue": [180, 215],
+                    "sat": 0.3,
+                    "light": [0.3, 0.95],
+                    "min": 0.08,
+                },
+                {
+                    "what": f"the stage's overalls {overalls}",
+                    "box": [0.15, 0.42, 0.36, 0.62],
+                    "hue": hue,
+                    "sat": 0.4,
+                    "light": [0.2, 0.8],
+                    "min": 0.05,
+                },
+            ]
+        },
         "log_must": [f"^\\[cosmetics\\] look Ice {NAMES[pick]}: ", "^\\[input\\] end$"],
-        "log_must_not": ["OSPanic", "font: no glyph for"], "timeout": 300, "new": True, "file_must_not": NO_FIT}
+        "log_must_not": ["OSPanic", "font: no glyph for"],
+        "timeout": 300,
+        "new": True,
+        "file_must_not": NO_FIT,
+    }
 
 
 def tour_brothers():
@@ -304,6 +406,9 @@ def all_scenarios():
     for pick in ICE:
         out[f"{PREFIX}ice_{pick}"] = ice(pick)
         out[f"{PREFIX}ice_{pick}_de"] = ice(pick, "de")
+    for pick in BUBBLE:
+        out[f"{PREFIX}bubble_{pick}"] = bubble(pick)
+        out[f"{PREFIX}bubble_{pick}_de"] = bubble(pick, "de")
     for partner in PARTNERS:
         out[f"{PREFIX}partner_colours_{partner}"] = partner_colours(partner)
     out[f"{PREFIX}costume_unlock"] = costume_unlock()
