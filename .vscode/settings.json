@@ -21,6 +21,5 @@
     ".clangd": "yaml"
   },
   // Disable C/C++ IntelliSense, use clangd instead
-  "C_Cpp.intelliSenseEngine": "disabled",
-  "editor.formatOnSave": false
+  "C_Cpp.intelliSenseEngine": "disabled"
 }
